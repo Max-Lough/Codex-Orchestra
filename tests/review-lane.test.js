@@ -465,6 +465,15 @@ function casePromptAndPinnedCheckout() {
   );
   check('paths, backticks, quotes, newlines, and commit SHAs survive prompt serialization', seen.prompt.includes(special.trim()) && seen.prompt.includes('Report quote "kept" and `backticks` at C:\\tmp\\report.'), seen.prompt.slice(0, 2000));
   check('--no-tests and every forbid are hard prompt constraints', /HARD PROHIBITION --no-tests/.test(seen.prompt) && /npm deploy/.test(seen.prompt) && /npm publish/.test(seen.prompt), seen.prompt.slice(0, 1600));
+  check('report prompt distinguishes minor audit hits and required failures',
+    seen.prompt.includes('found stale docs; see MINOR finding') &&
+    seen.prompt.includes('Never rename a failed required gate PASS') &&
+    seen.prompt.includes('Disclose discarded exploratory probe failures truthfully') &&
+    seen.prompt.includes('Before returning, cross-check the verdict'), seen.prompt);
+  check('no-tests permits read-only diff checks without weakening explicit forbids',
+    seen.prompt.includes('read-only git diff / git diff --check are permitted') &&
+    seen.prompt.includes('unless the work order or --forbid explicitly prohibits them') &&
+    !seen.prompt.includes('any command whose purpose is verification'), seen.prompt);
   check('review runs outside the live repository at pinned HEAD', path.resolve(seen.cwd) !== path.resolve(fixture.repo) && seen.head === fixture.head && seen.dirty === '', JSON.stringify(seen));
   check('base/head scope is independently usable in the checkout', /app\.js/.test(seen.diff) && /README\.md/.test(seen.diff), seen.diff);
   check('later live edit was not reviewed', !seen.prompt.includes(LATER_LIVE_EDIT_SENTINEL) && fs.readFileSync(path.join(fixture.repo, 'app.js'), 'utf8').includes(LATER_LIVE_EDIT_SENTINEL), seen.prompt.slice(0, 500));

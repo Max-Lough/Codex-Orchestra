@@ -338,3 +338,5 @@ for (const section of ['FINDINGS', 'NITS']) {
 }
 
 console.log('review report validator: ' + checked + ' semantic cases passed');
+
+require('./review-calibration.test');

@@ -82,6 +82,30 @@ evidence limits and may accompany APPROVE. `REVISE` requires an actionable
 severity finding or decisive adverse REFUTED/FAIL status; uncertainty or
 NOT-RUN alone does not justify REVISE.
 
+Classify the assertion, not whether a search found a defect. A successful
+repository search that exposes a non-blocking MINOR finding is PASS as a search;
+record the defect in FINDINGS. For example: repository search for stale skip
+counts -> PASS (found stale docs; see MINOR finding). Do not invent a failed
+acceptance gate merely because a search found something. A required completeness
+check that actually fails is FAIL and requires REVISE, even if a finding was
+mistakenly labeled MINOR. An expected-negative fixture is PASS only when the
+expected rejection was observed. Never rename a failed required gate PASS.
+Disclose discarded exploratory probe failures truthfully as prose in NITS,
+including the command, actual outcome, why it is non-authoritative, and the
+passing authoritative evidence. Do not count them as passed checks, use a
+structured status arrow in NITS, or move a failed required gate there.
+Before returning, cross-check the verdict against every finding, claim and
+verification status: any CRITICAL/MAJOR, REFUTED or FAIL requires REVISE.
+Keep unresolved contradictions visible; never rewrite outcomes to gain approval.
+
+Contradictory approvals include the exact offending entry in the validation
+diagnostic. The guard still rejects every verification FAIL paired with APPROVE;
+no report status or verdict is silently repaired.
+
+`--no-tests` prohibits tests, builds, linters, formatters, and project-code
+execution. It still permits source inspection and read-only `git diff` /
+`git diff --check`, unless explicitly prohibited by the order or `--forbid`.
+
 The runner remains directly invokable for diagnosis and standalone use:
 
 ```bash

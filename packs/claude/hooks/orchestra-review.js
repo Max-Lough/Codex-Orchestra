@@ -529,7 +529,7 @@ function buildPrompt(options) {
   const prohibitions = [];
   if (options.noTests) {
     prohibitions.push(
-      'HARD PROHIBITION --no-tests: do not run tests, builds, linters, formatters, or any command whose purpose is verification. Review by reading only.'
+      'HARD PROHIBITION --no-tests: do not run tests, builds, linters, formatters, or execute project code. Source inspection and read-only git diff / git diff --check are permitted unless the work order or --forbid explicitly prohibits them.'
     );
   }
   for (const command of options.forbid) {
@@ -599,6 +599,22 @@ survives reload - callers see old state\`. The status examples below are exact,
 valid forms; explanatory evidence after the status is required. Explained
 UNVERIFIED claims and NOT-RUN checks record evidence limits and may accompany
 APPROVE. REFUTED claims and FAIL checks require REVISE.
+
+Classify the assertion, not whether a search found a defect. A successful
+repository search that exposes a non-blocking MINOR finding is PASS as a search;
+record the defect in FINDINGS. For example: repository search for stale skip
+counts -> PASS (found stale docs; see MINOR finding). Do not invent a failed
+acceptance gate merely because a search found something. A required completeness
+check that actually fails is FAIL and requires REVISE, even if a finding was
+mistakenly labeled MINOR. An expected-negative fixture is PASS only when the
+expected rejection was observed. Never rename a failed required gate PASS.
+Disclose discarded exploratory probe failures truthfully as prose in NITS,
+including the command, actual outcome, why it is non-authoritative, and the
+passing authoritative evidence. Do not count them as passed checks, use a
+structured status arrow in NITS, or move a failed required gate there.
+Before returning, cross-check the verdict against every finding, claim and
+verification status: any CRITICAL/MAJOR, REFUTED or FAIL requires REVISE.
+Keep unresolved contradictions visible; never rewrite outcomes to gain approval.
 
 VERDICT: APPROVE
 

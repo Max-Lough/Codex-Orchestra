@@ -345,7 +345,7 @@ function validateClaudeReport(text) {
       return { ok: false, error: 'report entries must not use whole-entry placeholders' };
     }
   }
-  const blockingSeverity = allSemantic.some((entry) => /^\[(?:CRITICAL|MAJOR)\](?:\s|$)/.test(entry.value));
+  const blockingSeverity = allSemantic.find((entry) => /^\[(?:CRITICAL|MAJOR)\](?:\s|$)/.test(entry.value));
   const decisiveAdverseStatus = claimRecords.some((entry) => entry.status === 'REFUTED') ||
     verificationRecords.some((entry) => entry.status === 'FAIL');
   const actionableFinding = semanticEntries(bodies.FINDINGS).some((entry) =>
@@ -353,7 +353,14 @@ function validateClaudeReport(text) {
   );
 
   if (verdict === 'APPROVE' && (blockingSeverity || decisiveAdverseStatus)) {
-    return { ok: false, error: 'APPROVE contradicts a blocking severity or decisive adverse status in the report evidence' };
+    const adverseEntry = blockingSeverity ||
+      bodies['CLAIMS CHECKED'][claimRecords.findIndex((entry) => entry.status === 'REFUTED')] ||
+      bodies.VERIFICATION[verificationRecords.findIndex((entry) => entry.status === 'FAIL')];
+    return {
+      ok: false,
+      error: 'APPROVE contradicts a blocking severity or decisive adverse status in the report evidence',
+      offendingEntry: adverseEntry.continuations ? diagnosticEntry(adverseEntry) : adverseEntry.value,
+    };
   }
   if (verdict === 'REVISE' && !actionableFinding && !decisiveAdverseStatus) {
     return { ok: false, error: 'REVISE requires an actionable finding or decisive adverse status' };
