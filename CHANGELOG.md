@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-- Upgrade the standard executor, its xhigh profile, the specialist template,
-  and the default subagent model to GPT-6.1 Sol.
+- Refresh default Astra roles to GPT-6.3 Astra and Sol roles to GPT-6.2 Sol.
+- Raise the GitHub Actions test-job timeout from 15 to 20 minutes to preserve
+  room for Windows suite growth and a hang backstop.
+- Activate Director mode for any numerically versioned GPT Astra model, so new
+  Astra releases do not require a guard update.
+- Make context-compaction handoffs explicit for every executor and specialist.
 
 ## 3.1.0 — 2026-09-25
 

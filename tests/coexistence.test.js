@@ -100,7 +100,7 @@ function guardDecision(target, role) {
   const guard = path.join(target, '.codex', 'hooks', 'orchestra-guard.js');
   const transcript = path.join(target, '.codex', 'coexistence-transcript.jsonl');
   write(transcript, JSON.stringify({
-    type: 'turn_context', payload: { model: 'gpt-6-astra' },
+    type: 'turn_context', payload: { model: 'gpt-6.3-astra' },
   }) + '\n');
   const result = spawnSync(process.execPath, [guard], {
     cwd: target,

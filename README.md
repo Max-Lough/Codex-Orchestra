@@ -10,7 +10,7 @@ The operating loop is deliberately small:
 INTAKE -> RECON -> PLAN -> EXECUTE -> REVIEW -> REPORT
 ```
 
-When GPT-6 Astra drives the primary Codex task, it is the Director: it
+When a GPT Astra model drives the primary Codex task, it is the Director: it
 decomposes, delegates, arbitrates, and communicates while custom agents do
 repository work. The project hook follows the latest primary-session model:
 Astra activates Orchestra, while a later Sol, Luna, other non-Astra, or unknown
@@ -21,16 +21,16 @@ crosses an independent review gate before it is reported complete.
 
 | Role | Profile | Default model | Responsibility |
 |---|---|---|---|
-| Director | primary Codex task | GPT-6 Astra / adjustable | intake, decisions, delegation, synthesis, user communication |
+| Director | primary Codex task | GPT-6.3 Astra / adjustable | intake, decisions, delegation, synthesis, user communication |
 | Scout | `scout` | GPT-6 Luna / medium | fast read-only file, symbol, usage, history, and web mapping |
-| Detective | `detective` | GPT-6 Sol / high | read-only causal investigation and invariant discovery |
+| Detective | `detective` | GPT-6.2 Sol / high | read-only causal investigation and invariant discovery |
 | Mechanical executor | `executor-mechanical` | GPT-6 Luna / xhigh | airtight mechanical changes and codemods |
-| Standard executor | `executor` | GPT-6.1 Sol / high | ordinary scoped implementation; higher Sol effort is selectable |
-| Higher-effort standard | `executor-sol-xhigh` | GPT-6.1 Sol / xhigh | standard-scope work needing more reasoning without an Astra escalation |
-| Heavy executor | `executor-heavy` | GPT-6 Astra / high | hard or escalated implementation |
-| Principal executor | `executor-heavy-xhigh` | GPT-6 Astra / xhigh | unusually hard, split-resistant implementation |
-| Exceptional principal | `executor-principal-max` | GPT-6 Astra / max | deep planning or extreme work after repeated hang-ups only |
-| Native reviewer | `reviewer` | GPT-6 Sol / xhigh | fresh-context fallback; primary review of Anthropic-authored work |
+| Standard executor | `executor` | GPT-6.2 Sol / high | ordinary scoped implementation; higher Sol effort is selectable |
+| Higher-effort standard | `executor-sol-xhigh` | GPT-6.2 Sol / xhigh | standard-scope work needing more reasoning without an Astra escalation |
+| Heavy executor | `executor-heavy` | GPT-6.3 Astra / high | hard or escalated implementation |
+| Principal executor | `executor-heavy-xhigh` | GPT-6.3 Astra / xhigh | unusually hard, split-resistant implementation |
+| Exceptional principal | `executor-principal-max` | GPT-6.3 Astra / max | deep planning or extreme work after repeated hang-ups only |
+| Native reviewer | `reviewer` | GPT-6.2 Sol / xhigh | fresh-context fallback; primary review of Anthropic-authored work |
 | Claude reviewer | project MCP -> Claude CLI | Opus 5.5 / high; xhigh selectable | default independent review of GPT-authored work |
 | Claude visual executor | `modeler-claude` -> Claude CLI | Opus 5.5 / high; xhigh selectable | user-routable Blender/Godot partner to Astra |
 
@@ -67,10 +67,14 @@ The installer is idempotent. A plain re-run inherits the previously selected
 packs and specialists. Use `--no-packs` to remove optional pack-owned files,
 or pass a new comma-separated list to `--packs`.
 
-Fresh installs default subagents to `gpt-6.1-sol` at `high` reasoning effort.
-Re-running the installer updates managed executor profiles. Existing
-`.codex/config.toml` settings remain project-owned; set
-`agents.default_subagent_model = "gpt-6.1-sol"` there to adopt the new default.
+Fresh installs use `model = "gpt-6.3-astra"` for the Director and
+`agents.default_subagent_model = "gpt-6.2-sol"` for standard subagents, both
+at `high` reasoning effort. Re-running the installer updates managed executor
+profiles while preserving project-owned `.codex/config.toml` choices. To adopt
+these defaults in an existing project, update either setting there. Keep a
+custom choice by leaving it in place. Explicit model selections in the app or
+CLI take precedence over project configuration. The version-independent Astra
+guard continues to activate for supported older numeric Astra identifiers.
 
 Useful commands:
 
@@ -241,16 +245,24 @@ Review settings resolve in this order: command-line flag, environment variable,
 executor runs it first and the reviewer independently runs it again. A proven
 inert change may narrow verification, but it does not skip review.
 
+When context compaction leaves worker work remaining, the Director launches a
+fresh continuation with the original order, latest report, named progress file
+or ledger when present, exact tree state, verification already run, and any
+unresolved reviewer findings verbatim. Warm resumption applies while the worker
+remains available and grounded.
+
 ## Guard and pause behavior
 
 `.codex/hooks.json` registers the Director guard for `SessionStart` and
 `PreToolUse`. Codex asks the user to trust project hooks before they run. The
 guard reads Codex `turn_context.payload.model` transcript entries. It blocks
 repository reads, searches, edits, and commands only when the latest primary
-turn context positively identifies GPT-6 Astra. A later non-Astra model switch
-deactivates the guard. Missing, unreadable, or unknown latest evidence fails
-open so the primary task behaves as ordinary Codex. Custom worker profiles run
-with hooks disabled and their own role instructions.
+turn context positively identifies a numerically versioned GPT Astra model
+whose identifier ends in `-astra`, such as `gpt-6-astra` or `gpt-6.3-astra`.
+A later non-Astra model switch deactivates the guard. Missing, unreadable, or
+unknown latest evidence fails open so the primary task behaves as ordinary
+Codex. Custom worker profiles run with hooks disabled and their own role
+instructions.
 
 The Director can directly manage goal state and Markdown plans beneath
 `.codex/plans/`. Plan paths are checked for lexical containment, real-path

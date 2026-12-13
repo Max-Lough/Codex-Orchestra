@@ -17,7 +17,7 @@ jobs:
   codex-orchestra:
     name: codex mirror - ${{ matrix.os }} - node ${{ matrix.node }}${{ matrix.advisory && ' - advisory' || '' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     continue-on-error: ${{ matrix.advisory }}
     strategy:
       fail-fast: false

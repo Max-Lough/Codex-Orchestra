@@ -96,15 +96,15 @@ function makeMaster() {
   fs.copyFileSync(SOURCE_INSTALLER, path.join(root, 'install.js'));
   fs.copyFileSync(SOURCE_COMPAT, path.join(root, 'install-codex.js'));
   write(path.join(root, 'VERSION'), '3.0.0\n');
-  write(path.join(root, 'config.toml'), 'model = "gpt-6-astra"\n[features]\nhooks = true\n');
+  write(path.join(root, 'config.toml'), 'model = "gpt-6.3-astra"\n[features]\nhooks = true\n');
   write(path.join(root, 'ORCHESTRA.md'), '# Orchestra\n\n<!-- Installed by the Orchestra harness. -->\n\nCodex directs.\n');
   writeJson(path.join(root, 'hooks.json'), {
     description: 'Codex-Orchestra fixture hooks.',
     hooks: { PreToolUse: [hookEntry('node .codex/hooks/orchestra-guard.js', 'Orchestra guard')] },
   });
   write(path.join(root, 'agents', 'scout.toml'), 'name = "scout"\nmodel = "gpt-6-luna"\n');
-  write(path.join(root, 'agents', 'executor.toml'), 'name = "executor"\nmodel = "gpt-6-sol"\n');
-  write(path.join(root, 'agents', 'specialists', 'modeler.toml'), 'name = "modeler"\nmodel = "gpt-6-astra"\n');
+  write(path.join(root, 'agents', 'executor.toml'), 'name = "executor"\nmodel = "gpt-6.2-sol"\n');
+  write(path.join(root, 'agents', 'specialists', 'modeler.toml'), 'name = "modeler"\nmodel = "gpt-6.3-astra"\n');
   write(
     path.join(root, 'hooks', 'orchestra-guard.js'),
     "'use strict'; const fs = require('fs'); console.log(fs.existsSync(__filename) ? 'COMMONJS_OK' : 'NO');\n"
@@ -242,7 +242,7 @@ function case3DeselectRetireAndUninstall() {
   const deselect = run(master, [target, '--no-packs', '--no-specialists']);
   check('explicit deselection succeeds', deselect.status === 0, output(deselect));
   check('pack hooks, skill, and specialist are removed', !fs.existsSync(path.join(target, '.codex', 'hooks', 'orchestra-engine-launch.js')) && !fs.existsSync(path.join(target, '.codex', 'hooks', 'orchestra-jobrun.js')) && !fs.existsSync(path.join(target, '.codex', 'hooks', 'orchestra-review.js')) && !fs.existsSync(path.join(target, '.codex', 'hooks', 'orchestra-review-mcp.js')) && !fs.existsSync(path.join(target, '.codex', 'hooks', 'orchestra-ultraplan.js')) && !fs.existsSync(path.join(target, '.codex', 'hooks', 'orchestra-visual.js')) && !fs.existsSync(path.join(target, '.agents', 'skills', 'cross-compare-plan')) && !fs.existsSync(path.join(target, '.codex', 'agents', 'modeler.toml')), census(target).join('\n'));
-  check('pack deselection removes only its managed config block', !/ORCHESTRA:PACK:claude/.test(fs.readFileSync(path.join(target, '.codex', 'config.toml'), 'utf8')) && /gpt-6-astra/.test(fs.readFileSync(path.join(target, '.codex', 'config.toml'), 'utf8')), fs.readFileSync(path.join(target, '.codex', 'config.toml'), 'utf8'));
+  check('pack deselection removes only its managed config block', !/ORCHESTRA:PACK:claude/.test(fs.readFileSync(path.join(target, '.codex', 'config.toml'), 'utf8')) && /gpt-6\.3-astra/.test(fs.readFileSync(path.join(target, '.codex', 'config.toml'), 'utf8')), fs.readFileSync(path.join(target, '.codex', 'config.toml'), 'utf8'));
   check('unknown adjacent file survives pruning', fs.existsSync(path.join(target, '.codex', 'agents', 'user-owned.toml')), '');
 
   const uninstall = run(master, [target, '--uninstall']);
@@ -644,6 +644,24 @@ function case5LintAndScanUpdate() {
     actualInstall.status === 0 && /enum: \['high', 'xhigh'\]/.test(installedTransport) &&
       /args\.push\('--effort'/.test(installedTransport),
     output(actualInstall)
+  );
+  const installedConfig = actualInstall.status === 0
+    ? fs.readFileSync(path.join(actualTarget, '.codex', 'config.toml'), 'utf8')
+    : '';
+  check(
+    'fresh install receives the GPT-6.3 Astra Director default',
+    actualInstall.status === 0 && /model = "gpt-6\.3-astra"/.test(installedConfig),
+    installedConfig
+  );
+  write(path.join(actualTarget, '.codex', 'config.toml'), 'model = "custom/gpt-7-astra"\n[features]\nhooks = true\n');
+  const actualUpdate = run(REPO, [actualTarget]);
+  const preservedConfig = actualUpdate.status === 0
+    ? fs.readFileSync(path.join(actualTarget, '.codex', 'config.toml'), 'utf8')
+    : '';
+  check(
+    'upgrade preserves a project-owned model selection',
+    actualUpdate.status === 0 && /model = "custom\/gpt-7-astra"/.test(preservedConfig),
+    output(actualUpdate) + preservedConfig
   );
 
   const scanRoot = temp('codex-orchestra-scan-');

@@ -13,8 +13,9 @@ quietly become the worker.
 
 - Director mode follows the latest primary-session
   `turn_context.payload.model`. It activates when that value positively
-  identifies `gpt-6-astra`, and deactivates when a later turn context selects
-  Sol, Luna, or any other non-Astra model.
+  identifies a numerically versioned GPT Astra model whose identifier ends in
+  `-astra`, such as `gpt-6-astra` or `gpt-6.3-astra`. It deactivates when a
+  later turn context selects Sol, Luna, or any other non-Astra model.
 - Missing, unreadable, or unknown latest-model evidence leaves Orchestra
   dormant. The session acts as ordinary Codex with no context injection or
   Director denials.
@@ -38,16 +39,16 @@ quietly become the worker.
 
 | Role | Profile | Default | Purpose |
 |---|---|---|---|
-| Director | primary task | GPT-6 Astra / adjustable | intake, decomposition, decisions, arbitration, user communication; never implements |
+| Director | primary task | GPT-6.3 Astra / adjustable | intake, decomposition, decisions, arbitration, user communication; never implements |
 | Scout | `scout` | GPT-6 Luna / medium | cheap, read-only *where/what* mapping; fan out freely |
-| Detective | `detective` | GPT-6 Sol / high | read-only *why/how* investigation; evidence chains and confidence grades |
+| Detective | `detective` | GPT-6.2 Sol / high | read-only *why/how* investigation; evidence chains and confidence grades |
 | Mechanical executor | `executor-mechanical` | GPT-6 Luna / xhigh | airtight mechanical changes whose meaning is settled |
-| Standard executor | `executor` | GPT-6.1 Sol / high | ordinary scoped edits, commands, builds, and tests; higher Sol effort is selectable |
-| Higher-effort standard | `executor-sol-xhigh` | GPT-6.1 Sol / xhigh | standard-scope work needing more reasoning without an Astra escalation |
-| Heavy executor | `executor-heavy` | GPT-6 Astra / high | hard, coupled, data-risky, or escalated work chosen during planning |
-| Principal executor | `executor-heavy-xhigh` | GPT-6 Astra / xhigh | unusually hard or split-resistant implementation |
-| Exceptional principal | `executor-principal-max` | GPT-6 Astra / max | deep planning or extreme work after multiple material hang-ups only |
-| Native reviewer | `reviewer` | GPT-6 Sol / xhigh, fresh context | fallback review; primary review of Anthropic-authored work; xhigh preserves max for exceptional planning or repeated hang-ups |
+| Standard executor | `executor` | GPT-6.2 Sol / high | ordinary scoped edits, commands, builds, and tests; higher Sol effort is selectable |
+| Higher-effort standard | `executor-sol-xhigh` | GPT-6.2 Sol / xhigh | standard-scope work needing more reasoning without an Astra escalation |
+| Heavy executor | `executor-heavy` | GPT-6.3 Astra / high | hard, coupled, data-risky, or escalated work chosen during planning |
+| Principal executor | `executor-heavy-xhigh` | GPT-6.3 Astra / xhigh | unusually hard or split-resistant implementation |
+| Exceptional principal | `executor-principal-max` | GPT-6.3 Astra / max | deep planning or extreme work after multiple material hang-ups only |
+| Native reviewer | `reviewer` | GPT-6.2 Sol / xhigh, fresh context | fallback review; primary review of Anthropic-authored work; xhigh preserves max for exceptional planning or repeated hang-ups |
 | Claude reviewer † | project MCP transport → Claude CLI | Opus 5.5 / high (xhigh selectable) | default independent review of GPT-authored work |
 | Claude visual executor † | `modeler-claude` launcher → Claude CLI | Opus 5.5 / high (xhigh selectable) | user-routable Blender/Godot visual-development partner |
 
@@ -216,8 +217,12 @@ outside explicit harness install, update, or removal work.
 5. Verification is paid twice: executor first, reviewer independently second.
    Use `.codex/orchestra.json`'s verification manifest when present. Only a
    proven-inert diff may narrow to lint and targeted checks.
-6. Resume warm within one order. Use fresh contexts for distinct orders and
-   every independent review.
+6. Resume warm within one order while the worker remains available and grounded.
+   Context compaction or uncertain worker state with work remaining supersedes
+   that warm-resume rule. Start a fresh continuation from the original order,
+   latest worker report, named progress file or ledger when present, exact tree
+   state, verification already run, and unresolved reviewer findings verbatim.
+   Use fresh contexts for distinct orders and every independent review.
 
 ## 9. Codex wiring contract
 
@@ -226,8 +231,9 @@ outside explicit harness install, update, or removal work.
 - `.codex/hooks.json` wires `SessionStart` and `PreToolUse` to
   `.codex/hooks/orchestra-guard.js`. The user must trust project hooks. The
   guard reads the latest Codex `turn_context.payload.model` transcript entry
-  and only activates on positive GPT-6 Astra evidence; a later non-Astra model
-  deactivates it, and unknown latest evidence fails open.
+  and only activates on positive, numerically versioned GPT Astra evidence
+  whose model identifier ends in `-astra`; a later non-Astra model deactivates
+  it, and unknown latest evidence fails open.
 - The `claude` pack installs a marked project-level MCP block in
   `.codex/config.toml`. Codex 0.153.x does not reliably propagate an MCP server
   declared only inside a custom-agent TOML, so review routing uses this

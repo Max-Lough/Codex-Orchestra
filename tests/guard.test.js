@@ -84,7 +84,7 @@ test('the latest turn context controls Astra activation in both directions', () 
   const root = fixture();
   const transcript = path.join(root, '.codex', 'test-transcript.jsonl');
   fs.writeFileSync(transcript, [
-    JSON.stringify({ type: 'turn_context', payload: { model: 'openai/gpt-6-astra' } }),
+    JSON.stringify({ type: 'turn_context', payload: { model: 'openai/gpt-6.2-astra' } }),
     JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-6-sol' } }),
   ].join('\n') + '\n');
   assert.strictEqual(run(root, { hook_event_name: 'SessionStart' }), null);
@@ -94,12 +94,29 @@ test('the latest turn context controls Astra activation in both directions', () 
 
   fs.writeFileSync(transcript, [
     JSON.stringify({ type: 'turn_context', payload: { model: 'gpt-6-sol' } }),
-    JSON.stringify({ type: 'turn_context', payload: { model: 'openai/gpt-6-astra' } }),
+    JSON.stringify({ type: 'turn_context', payload: { model: 'openai/gpt-7.1-astra[high]' } }),
   ].join('\n') + '\n');
   assert.match(run(root, { hook_event_name: 'SessionStart' }).hookSpecificOutput.additionalContext, /Director/);
   denied(run(root, {
     hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {},
   }), /does not use Read/);
+});
+
+test('numeric GPT Astra model forms activate enforcement', () => {
+  const root = fixture();
+  const transcript = path.join(root, '.codex', 'test-transcript.jsonl');
+  for (const model of [
+    'gpt-6-astra',
+    'gpt-6.2-astra',
+    'gpt-6.3-astra',
+    'openai/gpt-7.1.3-astra[high]',
+    'openai:GpT-8.0.0.1-AsTrA[HIGH]',
+  ]) {
+    fs.writeFileSync(transcript, JSON.stringify({ type: 'turn_context', payload: { model } }) + '\n');
+    denied(run(root, {
+      hook_event_name: 'PreToolUse', tool_name: 'Read', tool_input: {},
+    }), /does not use Read/);
+  }
 });
 
 test('unknown latest turn-context evidence bypasses context and denials', () => {
@@ -138,10 +155,22 @@ test('latest-model discovery is exact beyond the former 64 MB transcript window'
   assert.strictEqual(run(root, { hook_event_name: 'SessionStart' }), null);
 });
 
-test('lookalike model names are not positive Astra evidence', () => {
+test('only terminal GPT Astra model names are positive evidence', () => {
   const root = fixture();
   const transcript = path.join(root, '.codex', 'test-transcript.jsonl');
-  for (const model of ['not-gpt-6-astra', 'gpt-6-astra-preview', 'gpt-6-sol']) {
+  for (const model of [
+    'not-gpt-6-astra',
+    'gpt-6-astra-preview',
+    'gpt-6-astral',
+    'astra',
+    'gpt-6-sol',
+    'gpt-6-not-astra',
+    'gpt-6-sol-astra',
+    'gpt-6-luna-astra',
+    'gpt-x-astra',
+    'gpt-.-astra',
+    'gpt-6-astra-preview-astra',
+  ]) {
     fs.writeFileSync(transcript, JSON.stringify({ type: 'turn_context', payload: { model } }) + '\n');
     assert.strictEqual(run(root, {
       hook_event_name: 'PreToolUse', tool_name: 'exec_command', tool_input: {},

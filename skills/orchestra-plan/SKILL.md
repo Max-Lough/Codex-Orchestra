@@ -25,9 +25,9 @@ narrow plan exception. It never implements repository work.
    orders and finish with a sweep for missed consumers. A generator, migrator,
    or pipeline must validate its own output.
 5. **Route execution.** Use `executor-mechanical` (GPT-6 Luna/xhigh) only when
-   the goal and meaning are airtight; `executor` (GPT-6.1 Sol/high) for ordinary
+   the goal and meaning are airtight; `executor` (GPT-6.2 Sol/high) for ordinary
    scoped work; and `executor-sol-xhigh` when that same standard scope needs
-   more reasoning depth. Use `executor-heavy` (GPT-6 Astra/high) for hard,
+   more reasoning depth. Use `executor-heavy` (GPT-6.3 Astra/high) for hard,
    coupled, data-risky, or escalated work and `executor-heavy-xhigh` (Astra/
    xhigh) for unusually split-resistant work. Reserve `executor-principal-max`
    (Astra/max) for deep planning or extreme orders after multiple material
@@ -46,7 +46,9 @@ narrow plan exception. It never implements repository work.
    `reviewer`. Require exact base/head refs for committed checkpoints.
 8. **Add cadence only where needed.** A deliberately bundled long order carries
    numbered parts, a named progress file, checkpoint commits when authorized,
-   and a tool-call budget. Crossing it yields CHECKPOINT.
+   and a tool-call budget. Crossing it yields CHECKPOINT. Specify that detected
+   compaction with work remaining yields a safe CHECKPOINT recording completed
+   and remaining parts, tree state, verification, and the exact resume point.
 9. **Write the plan** with the template below. Present phase count,
    parallelism, material risks, review points, and any decision requiring user
    sign-off. Do not start risky execution without required sign-off.
@@ -77,7 +79,7 @@ Date: <date> · Status: DRAFT | APPROVED | IN FLIGHT | DONE
 - **Context to paste:** <findings and prior reports the worker cannot infer>
 - **Acceptance criteria:** <observable proof of completion>
 - **Verification:** TIER: full|inert — <commands or manifest>
-- **Cadence:** <numbered parts, progress path, checkpoint/budget; or none>
+- **Cadence:** <numbered parts, progress path, checkpoint/budget and compaction handoff; or none>
 - **Depends on:** <WO ids or none>
 
 ## Sequencing

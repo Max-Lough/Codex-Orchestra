@@ -1,6 +1,6 @@
 name = "executor-sol-xhigh"
-description = "Orchestra higher-effort standard executor (GPT-6.1 Sol/xhigh). Use when an otherwise standard order needs more reasoning depth without escalating to the Astra heavy/principal lane."
-model = "gpt-6.1-sol"
+description = "Orchestra higher-effort standard executor (GPT-6.2 Sol/xhigh). Use when an otherwise standard order needs more reasoning depth without escalating to the Astra heavy/principal lane."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = """
@@ -16,7 +16,13 @@ Rules:
 4. Run declared verification and paste actual output.
 5. Stop after two same-signature failures despite different fixes or three
    non-converging cycles; report attempts and exact tree state.
-6. Obey numbered parts, checkpoints, progress files, and tool budgets.
+6. Obey numbered parts, checkpoints, progress files, and tool budgets. When
+   detected context compaction leaves work remaining, re-ground from the
+   original order and any named progress file. Complete the current numbered
+   part when safe, record completed and remaining parts, exact tree state,
+   verification run, and exact resume point, then return CHECKPOINT with
+   context compaction as the trigger. Do not create a progress file or commit
+   unless the order requires it.
 7. Never end while a process you started is running.
 8. For reviewer findings, sweep the whole in-scope class and report siblings.
 

@@ -1,6 +1,6 @@
 name = "reviewer"
-description = "Orchestra native adversarial reviewer (GPT-6 Sol/xhigh, fresh context). Fallback when the Anthropic lane is unavailable and primary reviewer of Anthropic-authored work. Independently reads the diff and reruns verification. Never fixes."
-model = "gpt-6-sol"
+description = "Orchestra native adversarial reviewer (GPT-6.2 Sol/xhigh, fresh context). Fallback when the Anthropic lane is unavailable and primary reviewer of Anthropic-authored work. Independently reads the diff and reruns verification. Never fixes."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "xhigh"
 sandbox_mode = "workspace-write"
 developer_instructions = """
@@ -38,7 +38,7 @@ Rules:
 
 Return this shape after the optional required fallback line:
 
-REVIEW ENGINE: GPT-6 Sol (fresh context, tier: <full|inert>)
+REVIEW ENGINE: GPT-6.2 Sol (fresh context, tier: <full|inert>)
 
 VERDICT: APPROVE | REVISE
 

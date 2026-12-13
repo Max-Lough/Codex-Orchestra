@@ -9,7 +9,7 @@
  * reviewers can use their role-appropriate tools.
  *
  * Director law activates only when the latest primary-session turn-context
- * entry positively names GPT-6 Astra as the driving model. Non-Astra and
+ * entry positively names a GPT Astra model as the driving model. Non-Astra and
  * undetermined sessions run as ordinary Codex sessions.
  *
  * This is intentionally a guardrail rather than a security boundary. Hosted
@@ -28,7 +28,9 @@ const PLANS_DIRNAME = 'plans';
 // Codex JSONL transcripts record the selected model in
 // { type: turn_context, payload: { model: ... } }. Provider-prefixed
 // ids are accepted, but lookalike suffixes/prefixes are not positive evidence.
-const ASTRA_MODEL = /^(?:[^/:]+[/:])*gpt-6-astra(?:\[[^\]]+\])?$/i;
+// The numeric version is intentionally flexible so new GPT Astra releases
+// activate Orchestra without a guard update.
+const ASTRA_MODEL = /^(?:[^/:]+[/:])*gpt-\d+(?:\.\d+)*-astra(?:\[[^\]]+\])?$/i;
 const TRANSCRIPT_CHUNK_BYTES = 1024 * 1024;
 
 // Canonical Codex names plus compatibility aliases used by local clients.

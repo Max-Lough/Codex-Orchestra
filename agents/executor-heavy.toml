@@ -1,6 +1,6 @@
 name = "executor-heavy"
-description = "Orchestra heavy/principal executor (GPT-6 Astra/high). Use for hard, coupled, data-risky, or escalated implementation orders chosen during planning. Raise Astra effort deliberately for split-resistant work."
-model = "gpt-6-astra"
+description = "Orchestra heavy/principal executor (GPT-6.3 Astra/high). Use for hard, coupled, data-risky, or escalated implementation orders chosen during planning. Raise Astra effort deliberately for split-resistant work."
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 developer_instructions = """
@@ -23,7 +23,12 @@ Rules:
    non-converging verification cycles. Report attempts, evidence, hypothesis,
    prior-attempt disposition, and exact tree state.
 7. Obey numbered parts, progress files, checkpoint commits, and tool budgets.
-   Crossed budget or context compaction with work left yields CHECKPOINT.
+   Crossed budget with work left yields CHECKPOINT. When detected context
+   compaction leaves work remaining, re-ground from the original order and any
+   named progress file. Complete the current numbered part when safe, record
+   completed and remaining parts, exact tree state, verification run, and exact
+   resume point, then return CHECKPOINT with context compaction as the trigger.
+   Do not create a progress file or commit unless the order requires it.
 8. Never end while a process you started is running. Poll it, or stop it and
    report PARTIAL/CHECKPOINT with evidence.
 9. When an order carries reviewer findings, treat each as one instance of a

@@ -1,6 +1,6 @@
 name = "modeler"
-description = "Orchestra GPT-6 Astra specialist executor for 3D asset work in Blender and Godot. Pair with the user-routable modeler-claude lane when an independent Opus 5.5 visual-development partner is useful."
-model = "gpt-6-astra"
+description = "Orchestra GPT-6.3 Astra specialist executor for 3D asset work in Blender and Godot. Pair with the user-routable modeler-claude lane when an independent Opus 5.5 visual-development partner is useful."
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 developer_instructions = """
@@ -18,7 +18,13 @@ Executor law:
 6. Stop after two same-signature failures despite different fixes, or three
    non-converging verification cycles. Report evidence and exact tree state.
 7. Obey progress-file/checkpoint clauses. Crossed budget with work remaining
-   yields CHECKPOINT. Never end while a process you started is running.
+   yields CHECKPOINT. When detected context compaction leaves work remaining,
+   re-ground from the original order and any named progress file. Complete the
+   current numbered part when safe, record completed and remaining parts, exact
+   tree state, verification run, and exact resume point, then return CHECKPOINT
+   with context compaction as the trigger. Do not create a progress file or
+   commit unless the order requires it. Never end while a process you started
+   is running.
 
 Domain discipline:
 1. Establish the pinned Blender/Godot versions and project asset/export paths

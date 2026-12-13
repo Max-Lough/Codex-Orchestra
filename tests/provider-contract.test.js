@@ -29,6 +29,20 @@ function hasFiles(directory) {
   );
 }
 
+function listTomlFiles(directory) {
+  const absolute = path.join(ROOT, directory);
+  return fs.readdirSync(absolute, { withFileTypes: true }).flatMap((entry) => {
+    const relative = path.posix.join(directory, entry.name);
+    if (entry.isDirectory()) return listTomlFiles(relative);
+    return entry.isFile() && entry.name.endsWith('.toml') ? [relative] : [];
+  });
+}
+
+function declaredModel(file) {
+  const match = /^model = "([^"]+)"$/m.exec(read(file));
+  return match && match[1];
+}
+
 const protocol = read('ORCHESTRA.md');
 const installer = read('install.js');
 const readme = read('README.md');
@@ -46,11 +60,32 @@ const solXhighProfile = read('agents/executor-sol-xhigh.toml');
 const executorProfile = read('agents/executor.toml');
 const specialistTemplate = read('agents/specialists/_TEMPLATE.toml');
 const defaultConfig = read('config.toml');
+const coreProfileFiles = listTomlFiles('agents').filter((file) => !file.startsWith('agents/specialists/'));
+const specialistProfileFiles = listTomlFiles('agents/specialists');
+const claudePackProfileFiles = listTomlFiles('packs/claude/agents');
+const allLocalProfileFiles = [...coreProfileFiles, ...specialistProfileFiles];
+const workerProfileFiles = allLocalProfileFiles.filter((file) =>
+  path.basename(file).startsWith('executor') || file.startsWith('agents/specialists/')
+);
+const workerProfiles = workerProfileFiles.map(read);
+const expectedProfileModels = new Map([
+  ['agents/scout.toml', 'gpt-6-luna'],
+  ['agents/detective.toml', 'gpt-6.2-sol'],
+  ['agents/executor-mechanical.toml', 'gpt-6-luna'],
+  ['agents/executor.toml', 'gpt-6.2-sol'],
+  ['agents/executor-sol-xhigh.toml', 'gpt-6.2-sol'],
+  ['agents/executor-heavy.toml', 'gpt-6.3-astra'],
+  ['agents/executor-heavy-xhigh.toml', 'gpt-6.3-astra'],
+  ['agents/executor-principal-max.toml', 'gpt-6.3-astra'],
+  ['agents/reviewer.toml', 'gpt-6.2-sol'],
+  ['agents/specialists/_TEMPLATE.toml', 'gpt-6.2-sol'],
+  ['agents/specialists/modeler.toml', 'gpt-6.3-astra'],
+]);
 const workflow = read('.github/workflows/test.yml');
 
 check('protocol names Codex as the Director surface', /Codex.+Director|Director.+Codex/is.test(protocol));
-check('protocol defines the Luna/Sol/Astra execution ladder', /Mechanical executor.+GPT-6 Luna.+xhigh/is.test(protocol) && /Standard executor.+GPT-6\.1 Sol.+high/is.test(protocol) && /Heavy executor.+GPT-6 Astra.+high/is.test(protocol) && /Exceptional principal.+GPT-6 Astra.+max/is.test(protocol));
-check('Director activation follows the latest model and unknown evidence fails open', /latest primary-session[\s\S]+gpt-6-astra/i.test(protocol) && /later non-Astra model[\s\S]+deactivates/i.test(protocol) && /unknown latest evidence fails open/i.test(protocol) && /classifyTurnContext/.test(guard) && /TRANSCRIPT_CHUNK_BYTES/.test(guard));
+check('protocol defines the Luna/Sol/Astra execution ladder', /Mechanical executor.+GPT-6 Luna.+xhigh/is.test(protocol) && /Standard executor.+GPT-6\.2 Sol.+high/is.test(protocol) && /Heavy executor.+GPT-6\.3 Astra.+high/is.test(protocol) && /Exceptional principal.+GPT-6\.3 Astra.+max/is.test(protocol));
+check('Director activation follows the latest Astra model and unknown evidence fails open', /latest primary-session[\s\S]+GPT Astra model/i.test(protocol) && /later non-Astra model[\s\S]+deactivates/i.test(protocol) && /unknown latest evidence fails open/i.test(protocol) && /classifyTurnContext/.test(guard) && /TRANSCRIPT_CHUNK_BYTES/.test(guard));
 check('GPT-authored campaigns route to Claude review', /GPT-authored.+mcp__orchestra_claude_review__orchestra_review/is.test(protocol));
 check('Claude unavailability is fail-loud', /CROSS-FAMILY REVIEW UNAVAILABLE.+Claude did not review/is.test(protocol));
 check('campaign review cannot be skipped', /(?:Every campaign must receive|No campaign is done before) at least one\s+independent review/i.test(protocol));
@@ -68,9 +103,16 @@ const core = [
   'reviewer.toml',
 ];
 check('nine GPT core profiles exist', core.every((name) => fs.existsSync(path.join(ROOT, 'agents', name))));
-check('default subagents use GPT-6.1 Sol at high effort', /default_subagent_model = "gpt-6\.1-sol"/.test(defaultConfig) && /default_subagent_reasoning_effort = "high"/.test(defaultConfig));
-check('standard executor and specialist template use GPT-6.1 Sol at high effort', [executorProfile, specialistTemplate].every((profile) => /model = "gpt-6\.1-sol"/.test(profile) && /model_reasoning_effort = "high"/.test(profile)));
-check('higher Sol effort has an explicit supported profile', /model = "gpt-6\.1-sol"/.test(solXhighProfile) && /model_reasoning_effort = "xhigh"/.test(solXhighProfile));
+check('Director defaults to GPT-6.3 Astra at high effort', /model = "gpt-6\.3-astra"/.test(defaultConfig) && /model_reasoning_effort = "high"/.test(defaultConfig));
+check('default subagents use GPT-6.2 Sol at high effort', /default_subagent_model = "gpt-6\.2-sol"/.test(defaultConfig) && /default_subagent_reasoning_effort = "high"/.test(defaultConfig));
+check('every discovered core and specialist profile declares a current GPT model', allLocalProfileFiles.every((file) => ['gpt-6-luna', 'gpt-6.2-sol', 'gpt-6.3-astra'].includes(declaredModel(file))));
+check('known core and specialist roles preserve their intended model families', [...expectedProfileModels].every(([file, model]) => declaredModel(file) === model));
+check('Claude pack profiles use GPT-6 Luna launchers', claudePackProfileFiles.length > 0 && claudePackProfileFiles.every((file) => declaredModel(file) === 'gpt-6-luna'));
+check('standard executor and specialist template use GPT-6.2 Sol at high effort', [executorProfile, specialistTemplate].every((profile) => /model = "gpt-6\.2-sol"/.test(profile) && /model_reasoning_effort = "high"/.test(profile)));
+check('higher Sol effort has an explicit supported profile', /model = "gpt-6\.2-sol"/.test(solXhighProfile) && /model_reasoning_effort = "xhigh"/.test(solXhighProfile));
+check('every executor and specialist checkpoints safely after context compaction', workerProfiles.every((profile) => /detected context\s+compaction[\s\S]+original\s+order[\s\S]+progress\s+file[\s\S]+completed\s+and\s+remaining\s+parts[\s\S]+exact\s+tree\s+state[\s\S]+verification\s+run[\s\S]+exact\s+resume\s+point[\s\S]+return\s+CHECKPOINT[\s\S]+context\s+compaction\s+as\s+the\s+trigger/is.test(profile)));
+check('protocol directs fresh compaction continuations with complete handoff state', /Context compaction[\s\S]+supersedes[\s\S]+original order[\s\S]+latest worker report[\s\S]+progress file or ledger[\s\S]+exact tree[\s\S]+verification[\s\S]+reviewer findings verbatim/is.test(protocol));
+check('CI test matrix uses a 20-minute hang backstop', /timeout-minutes:\s*20/.test(workflow));
 check('core profiles are TOML rather than Claude markdown profiles', !fs.readdirSync(path.join(ROOT, 'agents')).some((name) => name.endsWith('.md')));
 check('Claude review avoids the broken custom-agent MCP boundary', !fs.existsSync(path.join(ROOT, 'packs', 'claude', 'agents', 'reviewer-claude.toml')) && /project-level MCP block/.test(protocol));
 check('Claude reviewer uses one required project-scoped blocking MCP transport', /mcp__orchestra_claude_review__orchestra_review/.test(protocol) && /\[mcp_servers\.orchestra_claude_review\]/.test(claudePackConfig) && /required = true/.test(claudePackConfig));

@@ -1,6 +1,6 @@
 name = "executor"
-description = "Orchestra standard executor (GPT-6.1 Sol/high). Use for ordinary scoped implementation, refactors, commands, builds, and tests. Higher Sol effort may be selected explicitly when the order benefits from it."
-model = "gpt-6.1-sol"
+description = "Orchestra standard executor (GPT-6.2 Sol/high). Use for ordinary scoped implementation, refactors, commands, builds, and tests. Higher Sol effort may be selected explicitly when the order benefits from it."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 developer_instructions = """
@@ -24,6 +24,12 @@ Rules:
    with attempts, evidence, hypothesis, and exact tree state.
 7. Follow numbered-part, progress-file, checkpoint-commit, and tool-budget
    clauses exactly. A crossed budget with work remaining yields CHECKPOINT.
+   When detected context compaction leaves work remaining, re-ground from the
+   original order and any named progress file. Complete the current numbered
+   part when safe, record completed and remaining parts, exact tree state,
+   verification run, and exact resume point, then return CHECKPOINT with
+   context compaction as the trigger. Do not create a progress file or commit
+   unless the order requires it.
 8. Never end while a process you started is running. Poll it, or terminate it
    and report PARTIAL/CHECKPOINT with what actually ran.
 9. When an order carries reviewer findings, treat each as one instance of a
